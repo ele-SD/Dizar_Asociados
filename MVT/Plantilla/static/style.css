@@ -1691,6 +1691,211 @@ body:has(.contacto) .footer {
     color-scheme: dark;
 }
 
+/* historialde del caso */
+
+.hist_cab {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 28px 0 12px;
+}
+
+.hist_cab .caso_subtitulo {
+    margin: 0;
+}
+
+.hist_total {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.hist_scroll {
+    overflow-x: auto;
+    background-color: rgba(10, 1, 43, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+}
+
+.hist_tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.hist_tabla th,
+.hist_tabla td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);  /* líneas finas entre columnas */
+}
+
+.hist_tabla th:last-child,
+.hist_tabla td:last-child {
+    border-right: none;
+}
+
+.hist_tabla thead th {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--color-dorado);
+    background: rgba(201, 161, 90, 0.10);
+    border-bottom: 1px solid rgba(201, 161, 90, 0.45);
+}
+
+.hist_tabla tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.hist_tabla tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.hist_tabla tbody tr:hover {
+    background: rgba(201, 161, 90, 0.07);
+}
+
+/* Columnas */
+.hist_tabla .hist_num {
+    width: 48px;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.45);
+    font-variant-numeric: tabular-nums;
+}
+
+.hist_fecha,
+.hist_hora {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.hist_hora {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.hist_detalle {
+    min-width: 220px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.hist_vacio {
+    color: rgba(255, 255, 255, 0.3);
+}
+
+.hist_quien {
+    display: block;
+}
+
+.hist_rol {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+/* Última fila = situación actual del caso */
+.hist_tabla tbody tr.hist_fila--actual td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-dorado);
+    color: var(--color-dorado);
+    font-weight: 600;
+}
+
+/* El estado "Recibido" con su propio color, para distinguir los 4 estados */
+.hist_tabla .caso_estado--recibido {
+    border-color: #7fb0e6;
+    color: #9cc4ee;
+}
+
+/* Celular: cada fila pasa a ser una tarjeta */
+@media (max-width: 700px) {
+    .hist_scroll {
+        overflow: visible;
+        background: none;
+        border: none;
+    }
+
+    .hist_tabla,
+    .hist_tabla tbody,
+    .hist_tabla tr,
+    .hist_tabla td {
+        display: block;
+        width: 100%;
+    }
+
+    /* Encabezado oculto a la vista (cada dato lleva su propio rótulo) */
+    .hist_tabla thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .hist_tabla tbody tr,
+    .hist_tabla tbody tr:nth-child(even) {
+        position: relative;
+        margin-bottom: 12px;
+        padding: 6px 0;
+        background: rgba(10, 1, 43, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+    }
+
+    .hist_tabla tbody tr.hist_fila--actual {
+        border-left: 3px solid var(--color-dorado);
+    }
+
+    .hist_tabla tbody tr.hist_fila--actual td:first-child {
+        box-shadow: none;
+    }
+
+    .hist_tabla td {
+        display: flex;
+        gap: 12px;
+        padding: 6px 14px;
+        border: none;
+    }
+
+    .hist_tabla td::before {
+        content: attr(data-label);
+        flex: 0 0 84px;
+        padding-top: 2px;
+        font-size: 0.7rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--color-dorado);
+    }
+
+    /* El número pasa a la esquina de la tarjeta: "#3" */
+    .hist_tabla td.hist_num {
+        position: absolute;
+        top: 8px;
+        right: 12px;
+        width: auto;
+        padding: 0;
+        gap: 0;
+    }
+
+    .hist_tabla td.hist_num::before {
+        content: "#";
+        flex: none;
+        padding: 0;
+        font-size: inherit;
+        letter-spacing: 0;
+        color: inherit;
+    }
+
+    .hist_detalle {
+        min-width: 0;
+    }
+}
 /* Formulario de registro de caso */
 .caso_formulario {
     max-width: 640px;
@@ -2496,5 +2701,240 @@ html body:has(main.mis-casos) {
         top: 26px;
         left: 12px;
         height: calc(100% - 14px);
+    }
+}
+
+/* ============================================================
+   DOCUMENTOS DEL CASO: lista, botones y visor con membrete
+   ============================================================ */
+.caso_acciones {
+    display: flex;
+    justify-content: flex-end;
+    margin: -12px 0 18px;
+}
+
+.doc_botones {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* Fondo del visor (igual que el detalle del caso) */
+body:has(.visor_hoja) {
+    --foto: url("imagenes/fondo-dizar3.jpg");
+    --tinte-1: rgba(8, 4, 46, 0.62);  --tinte-2: rgba(6, 2, 34, 0.9);
+}
+
+.visor_barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.visor_acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* La "hoja": papel blanco con el membrete de Dizar Asociados */
+.visor_hoja {
+    background: var(--color-blanco);
+    color: #222;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+}
+
+.visor_cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 32px;
+    background: var(--color-azul-oscuro);
+    border-bottom: 3px solid var(--color-dorado);
+}
+
+.visor_logo {
+    height: 84px;
+    width: auto;
+}
+
+.visor_lema {
+    margin: 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--color-dorado);
+    color: var(--color-dorado);
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.visor_info {
+    padding: 22px 32px 10px;
+}
+
+.visor_info h1 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+    color: var(--color-azul-oscuro);
+    overflow-wrap: anywhere;
+}
+
+.visor_info p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #666;
+}
+
+.visor_info .visor_descripcion {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: #333;
+}
+
+.visor_cuerpo {
+    padding: 10px 32px 28px;
+}
+
+.visor_marco {
+    display: block;
+    width: 100%;
+    height: 75vh;
+    min-height: 420px;
+    border: 1px solid #d9d2c0;
+    background: #f3efe6;
+}
+
+.visor_imagen {
+    display: block;
+    max-width: 100%;
+    max-height: 75vh;
+    margin: 0 auto;
+    border: 1px solid #d9d2c0;
+}
+
+.visor_texto,
+.visor_pre {
+    padding: 8px 4px;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    color: #222;
+    overflow-wrap: anywhere;
+}
+
+.visor_texto p {
+    margin: 0 0 0.9em;
+}
+
+.visor_texto h1,
+.visor_texto h2,
+.visor_texto h3 {
+    margin: 1.2em 0 0.5em;
+    color: var(--color-azul-oscuro);
+    font-size: 1.1rem;
+}
+
+.visor_texto img {
+    max-width: 100%;
+    height: auto;
+}
+
+.visor_texto table {
+    border-collapse: collapse;
+    margin: 0.8em 0;
+}
+
+.visor_texto td,
+.visor_texto th {
+    padding: 6px 10px;
+    border: 1px solid #d9d2c0;
+    font-size: 0.88rem;
+    vertical-align: top;
+}
+
+.visor_tabla {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.visor_pre {
+    white-space: pre-wrap;
+}
+
+.visor_aviso {
+    padding: 28px 8px;
+    color: #555;
+    text-align: center;
+}
+
+.visor_pie {
+    position: relative;
+    padding: 16px 32px;
+    background: var(--color-azul-oscuro);
+    border-top: 3px solid var(--color-dorado);
+}
+
+.visor_contacto {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    font-size: 0.82rem;
+    color: var(--color-gris-texto);
+}
+
+.visor_contacto li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.visor_contacto svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--color-dorado);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Marca de agua: el isotipo, tenue, en la esquina del pie */
+.visor_marca {
+    position: absolute;
+    right: 24px;
+    bottom: 0;
+    height: 90px;
+    width: auto;
+    opacity: 0.22;
+    pointer-events: none;
+}
+
+@media (max-width: 600px) {
+    .visor_cab,
+    .visor_info,
+    .visor_cuerpo,
+    .visor_pie {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .visor_logo {
+        height: 60px;
+    }
+
+    .visor_lema {
+        font-size: 0.7rem;
+        letter-spacing: 1px;
+    }
+
+    .visor_marco {
+        height: 65vh;
     }
 }

@@ -1,12 +1,15 @@
 import hmac
 import secrets
+from datetime import datetime
 
-from flask import Flask, abort, redirect, render_template, request, session, url_for
+from flask import Flask, abort, redirect, render_template, request, send_file, session, url_for
 
 from Modelo.conexion import consultar_todos, consultar_uno, ejecutar
 from Vista.ajustes import actualizar_perfil, cambiar_contrasena, obtener_datos
 from Vista import abogados as abogados_datos
 from Vista import casos as casos_datos
+from Vista import documentos as documentos_datos
+from Vista.reporte import generar_reporte
 from Vista.auth import contexto_sesion, intentar_login, requerir_login, requerir_rol
 from Vista.cuentas import crear_cuenta, solicitar_recuperacion
 from Vista.contacto import AREAS, fecha_minima, procesar_contacto
@@ -19,6 +22,14 @@ app = Flask(
 )
 
 app.secret_key = "dizar-asociados-cambiar-esta-clave-en-produccion"
+
+# Tamaño máximo de una petición (un poco más que el máximo del archivo: 10 MB)
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
+
+
+@app.errorhandler(413)
+def archivo_muy_grande(_error):
+    return "El archivo es demasiado grande (máximo 10 MB). Vuelve atrás e intenta con uno más liviano.", 413
 
 
 #Token CSRF (lo usan todos los formularios que modifican datos)
@@ -378,7 +389,12 @@ def caso():
             abort(403, "Solo el abogado del caso puede cambiar el avance.")
         if not csrf_valido():
             abort(400, "Solicitud no válida.")
-        session["flash_caso"] = casos_datos.cambiar_estado(request.form, caso_actual, mi_id)
+        if request.form.get("accion") == "documento":
+            session["flash_caso"] = documentos_datos.subir_documento(
+                request.files.get("archivo"), request.form.get("descripcion", ""), caso_actual, mi_id
+            )
+        else:
+            session["flash_caso"] = casos_datos.cambiar_estado(request.form, caso_actual, mi_id)
         return redirect(url_for("caso", id=caso_id))
 
     seguimiento = casos_datos.historial(caso_id)
@@ -389,7 +405,81 @@ def caso():
         estados=casos_datos.CASO_ESTADOS,
         pasos=casos_datos.pasos_de_progreso(caso_actual["estado"], seguimiento),
         seguimiento=seguimiento,
+        documentos=documentos_datos.listar_documentos(caso_id),
         etiquetas_rol={"admin": "Administrador", "abogado": "Abogado", "cliente": "Cliente"},
+    )
+
+
+# ---------- Documentos del caso: visor con membrete, archivo y descarga ----------
+
+def _documento_permitido(doc_id):
+    """Devuelve (documento, caso) si la persona puede ver ese caso; si no, 404."""
+    doc = documentos_datos.obtener_documento(doc_id)
+    caso_doc = casos_datos.obtener_caso(doc["caso_id"]) if doc else None
+    if not doc or not caso_doc or not casos_datos.puede_ver_caso(
+        caso_doc, session.get("rol", ""), session["usuario_id"]
+    ):
+        abort(404, "No existe o no tienes permiso para verlo.")
+    return doc, caso_doc
+
+
+@app.route("/documento/<int:doc_id>")
+@requerir_login
+def documento(doc_id):
+    doc, caso_doc = _documento_permitido(doc_id)
+    ruta = documentos_datos.ruta_del_archivo(doc)
+
+    html_convertido, texto, error = "", "", ""
+    if doc["modo"] == "docx":
+        html_convertido, error = documentos_datos.html_de_docx(ruta)
+    elif doc["modo"] == "xlsx":
+        html_convertido, error = documentos_datos.html_de_xlsx(ruta)
+    elif doc["modo"] == "texto":
+        texto = documentos_datos.texto_plano(ruta)
+
+    return render_template(
+        "documento_vista.html",
+        doc=doc, caso=caso_doc, html_convertido=html_convertido, texto=texto, error=error,
+    )
+
+
+@app.route("/documento/<int:doc_id>/archivo")
+@requerir_login
+def documento_archivo(doc_id):
+    """Entrega el archivo: en línea (para el visor) o como descarga (?descargar=1)."""
+    doc, _ = _documento_permitido(doc_id)
+    respuesta = send_file(
+        documentos_datos.ruta_del_archivo(doc),
+        mimetype=documentos_datos.MIME.get(doc["extension"], "application/octet-stream"),
+        as_attachment=request.args.get("descargar") == "1",
+        download_name=doc["nombre_original"],
+    )
+    respuesta.headers["X-Content-Type-Options"] = "nosniff"
+    return respuesta
+
+
+# ---------- Reporte del caso en Excel ----------
+
+@app.route("/caso/<int:caso_id>/reporte.xlsx")
+@requerir_login
+def caso_reporte(caso_id):
+    caso_actual = casos_datos.obtener_caso(caso_id)
+    if not caso_actual or not casos_datos.puede_ver_caso(
+        caso_actual, session.get("rol", ""), session["usuario_id"]
+    ):
+        abort(404, "No existe o no tienes permiso para verlo.")
+    archivo = generar_reporte(
+        caso_actual,
+        casos_datos.historial(caso_id),
+        documentos_datos.listar_documentos(caso_id),
+        casos_datos.CASO_ESTADOS,
+        session.get("usuario", ""),
+    )
+    return send_file(
+        archivo,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=f"reporte_caso_{caso_id}_{datetime.now():%Y%m%d}.xlsx",
     )
 
 
