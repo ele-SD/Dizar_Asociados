@@ -5,7 +5,9 @@ from flask import Flask, abort, redirect, render_template, request, session, url
 
 from Modelo.conexion import consultar_todos, consultar_uno, ejecutar
 from Vista.ajustes import actualizar_perfil, cambiar_contrasena, obtener_datos
-from Vista.auth import contexto_sesion, intentar_login, requerir_login
+from Vista import abogados as abogados_datos
+from Vista import casos as casos_datos
+from Vista.auth import contexto_sesion, intentar_login, requerir_login, requerir_rol
 from Vista.cuentas import crear_cuenta, solicitar_recuperacion
 from Vista.contacto import AREAS, fecha_minima, procesar_contacto
 from Vista.notificaciones import abrir_notificacion, listar_notificaciones, marcar_todas_leidas
@@ -278,6 +280,139 @@ def opiniones():
         "opiniones.html",
         csrf=csrf, flash=flash, viejos=viejos, abogados=abogados, opiniones=lista,
     )
+
+
+
+# ---------- Casos y abogados (solo personal / solo administrador) ----------
+
+@app.route("/casos", methods=["GET", "POST"])
+@requerir_rol("admin", "abogado")
+def casos():
+    es_admin = session.get("rol") == "admin"
+    mi_id = session["usuario_id"]
+    # Ficha de abogado ligada a esta cuenta (solo aplica a los abogados)
+    mi_abogado_id = None if es_admin else casos_datos.abogado_id_de_usuario(mi_id)
+    sin_ficha = not es_admin and mi_abogado_id is None
+
+    # Filtro por estado (viene en la dirección: /casos?estado=cerrado)
+    filtro = request.args.get("estado", "")
+    if filtro not in casos_datos.CASO_ESTADOS:
+        filtro = ""
+    accion_url = url_for("casos", estado=filtro) if filtro else url_for("casos")
+
+    # Acciones (POST): se procesan y se redirige para evitar reenvíos
+    if request.method == "POST":
+        if not csrf_valido():
+            abort(400, "Solicitud no válida.")
+        session["flash_casos"] = casos_datos.procesar_accion(request.form, es_admin, mi_id, mi_abogado_id)
+        return redirect(accion_url)
+
+    conteos, lista = {k: 0 for k in casos_datos.CASO_ESTADOS}, []
+    if not sin_ficha:
+        conteos, lista = casos_datos.cargar_listado(es_admin, mi_abogado_id, filtro)
+
+    return render_template(
+        "casos.html",
+        es_admin=es_admin, sin_ficha=sin_ficha, mi_abogado_id=mi_abogado_id,
+        filtro=filtro, accion_url=accion_url, csrf=asegurar_csrf(),
+        flash=session.pop("flash_casos", None),
+        estados=casos_datos.CASO_ESTADOS, conteos=conteos,
+        total_general=sum(conteos.values()), casos=lista,
+    )
+
+
+@app.route("/abogados", methods=["GET", "POST"])
+@requerir_rol("admin")
+def abogados():
+    error, exito = "", ""
+    areas = abogados_datos.areas_validas()
+
+    if request.method == "POST":
+        if not csrf_valido():
+            abort(400, "Solicitud no válida.")
+        accion = request.form.get("accion", "")
+        if accion == "crear":
+            error, exito = abogados_datos.crear_ficha(request.form, areas)
+        elif accion == "actualizar":
+            error, exito = abogados_datos.actualizar_ficha(request.form, areas)
+
+    return render_template(
+        "abogados.html",
+        error=error, exito=exito, csrf=asegurar_csrf(), areas=areas,
+        sin_ficha=abogados_datos.listar_sin_ficha(),
+        abogados=abogados_datos.listar_abogados(),
+    )
+
+
+# ---------- Seguimiento del caso (barra de progreso) ----------
+
+@app.route("/mis_casos")
+@requerir_rol("cliente")
+def mis_casos():
+    return render_template(
+        "mis_casos.html",
+        casos=casos_datos.casos_del_cliente(session["usuario_id"]),
+        estados=casos_datos.CASO_ESTADOS,
+        flash=session.pop("flash_mis_casos", None),
+    )
+
+
+@app.route("/caso", methods=["GET", "POST"])
+@requerir_login
+def caso():
+    try:
+        caso_id = int(request.args.get("id", 0))
+    except ValueError:
+        caso_id = 0
+    rol = session.get("rol", "")
+    mi_id = session["usuario_id"]
+
+    caso_actual = casos_datos.obtener_caso(caso_id)
+    if not caso_actual or not casos_datos.puede_ver_caso(caso_actual, rol, mi_id):
+        abort(404, "No existe o no tienes permiso para verlo.")
+    puede_cambiar = casos_datos.puede_cambiar_estado(caso_actual, rol, mi_id)
+
+    # El abogado (o el admin) actualiza el avance; el cliente solo lo mira
+    if request.method == "POST":
+        if not puede_cambiar:
+            abort(403, "Solo el abogado del caso puede cambiar el avance.")
+        if not csrf_valido():
+            abort(400, "Solicitud no válida.")
+        session["flash_caso"] = casos_datos.cambiar_estado(request.form, caso_actual, mi_id)
+        return redirect(url_for("caso", id=caso_id))
+
+    seguimiento = casos_datos.historial(caso_id)
+    return render_template(
+        "caso.html",
+        caso=caso_actual, rol=rol, puede_cambiar=puede_cambiar, csrf=asegurar_csrf(),
+        flash=session.pop("flash_caso", None),
+        estados=casos_datos.CASO_ESTADOS,
+        pasos=casos_datos.pasos_de_progreso(caso_actual["estado"], seguimiento),
+        seguimiento=seguimiento,
+        etiquetas_rol={"admin": "Administrador", "abogado": "Abogado", "cliente": "Cliente"},
+    )
+
+
+# ---------- Páginas pendientes de migrar (muestran "Próximamente") ----------
+# Cuando una página esté lista, se borra de esta lista y se crea su ruta real.
+PAGINAS_PENDIENTES = {
+    "nuevo_caso": ("Registrar caso", True),
+    "consultas": ("Consultas", True),
+    "usuarios": ("Usuarios", True),
+}
+
+
+def _crear_pagina_pendiente(nombre, titulo, privada):
+    def vista():
+        return render_template("en_construccion.html", titulo=titulo)
+    vista.__name__ = nombre
+    if privada:
+        vista = requerir_login(vista)
+    app.add_url_rule("/" + nombre, endpoint=nombre, view_func=vista)
+
+
+for _nombre, (_titulo, _privada) in PAGINAS_PENDIENTES.items():
+    _crear_pagina_pendiente(_nombre, _titulo, _privada)
 
 
 if __name__ == "__main__":
