@@ -2243,3 +2243,258 @@ body:has(.opiniones) {
         align-items: flex-start;
     }
 }
+
+/* ============================================================
+   BARRA DE PROGRESO DEL CASO (como el seguimiento de un pedido)
+   ============================================================ */
+.progreso {
+    list-style: none;
+    display: flex;
+    margin: 0 0 24px;
+    padding: 22px 20px;
+    background-color: rgba(10, 1, 43, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(3px);
+}
+
+.progreso_paso {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+}
+
+/* Línea que une un paso con el siguiente */
+.progreso_paso:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 17px;
+    left: calc(50% + 22px);
+    width: calc(100% - 44px);
+    height: 3px;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.progreso_paso--hecho:not(:last-child)::after {
+    background: var(--color-dorado);
+}
+
+.progreso_punto {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.55);
+    background: rgba(5, 0, 25, 0.95);
+}
+
+.progreso_paso--hecho .progreso_punto {
+    background: var(--color-dorado);
+    border-color: var(--color-dorado);
+    color: var(--color-azul-oscuro);
+}
+
+.progreso_paso--actual .progreso_punto {
+    border-color: var(--color-dorado);
+    color: var(--color-dorado);
+    box-shadow: 0 0 0 4px rgba(201, 161, 90, 0.25);
+}
+
+.progreso_texto {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 6px;
+}
+
+.progreso_nombre {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.progreso_paso--hecho .progreso_nombre,
+.progreso_paso--actual .progreso_nombre {
+    color: var(--color-blanco);
+}
+
+.progreso_paso--actual .progreso_nombre {
+    color: var(--color-dorado);
+}
+
+.progreso_detalle {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.progreso_fecha {
+    font-size: 0.78rem;
+    color: var(--color-dorado);
+}
+
+/* Versión pequeña (lista de Mis casos) */
+.progreso--compacta {
+    padding: 14px 10px 10px;
+    margin: 12px 0 0;
+    background: transparent;
+    border: none;
+    backdrop-filter: none;
+}
+
+.progreso--compacta .progreso_punto {
+    width: 26px;
+    height: 26px;
+    font-size: 0.75rem;
+}
+
+.progreso--compacta .progreso_paso:not(:last-child)::after {
+    top: 12px;
+    left: calc(50% + 17px);
+    width: calc(100% - 34px);
+}
+
+.progreso--compacta .progreso_nombre {
+    font-size: 0.78rem;
+}
+
+/* Cuadro para que el abogado actualice el avance */
+.caso_avance {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 28px;
+    padding: 16px 20px;
+    background-color: rgba(10, 1, 43, 0.82);
+    border: 1px solid rgba(201, 161, 90, 0.45);
+}
+
+.caso_avance label {
+    color: var(--color-dorado);
+    font-size: 0.85rem;
+}
+
+.caso_avance select,
+.caso_avance input[type="text"] {
+    padding: 8px;
+    background: var(--color-negro);
+    color: var(--color-blanco);
+    border: 1px solid #333;
+    border-radius: 5px;
+}
+
+.caso_avance input[type="text"] {
+    flex: 1;
+    min-width: 200px;
+}
+
+.caso_avance .doc_meta {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+/* Tarjetas de la lista Mis casos */
+.mis_casos_lista {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mi_caso {
+    padding: 18px 20px;
+    background-color: rgba(10, 1, 43, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(3px);
+}
+
+.mi_caso_cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mi_caso_titulo {
+    font-family: var(--fuente-titulos);
+    font-size: 1.1rem;
+}
+
+.mi_caso_titulo a {
+    color: var(--color-blanco);
+    text-decoration: none;
+}
+
+.mi_caso_titulo a:hover {
+    color: var(--color-dorado);
+}
+
+.mi_caso_datos {
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+/* Tarjetas oscuras en el detalle del caso */
+.caso_datos,
+.caso_descripcion {
+    background-color: rgba(10, 1, 43, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.caso_descripcion {
+    padding: 16px 18px;
+    max-width: none;
+}
+
+/* Foto de fondo de Mis casos */
+html body:has(main.mis-casos) {
+    --foto: url("imagenes/fondo-dizar19.jpg");
+    --tinte-1: rgba(6, 14, 56, 0.45);
+    --tinte-2: rgba(5, 6, 38, 0.8);
+}
+
+/* En celular la barra se pone vertical */
+@media (max-width: 640px) {
+    .progreso {
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .progreso_paso {
+        flex-direction: row;
+        text-align: left;
+        align-items: flex-start;
+    }
+
+    .progreso_paso:not(:last-child)::after {
+        top: 36px;
+        left: 17px;
+        width: 3px;
+        height: calc(100% - 18px);
+    }
+
+    .progreso_texto {
+        padding-top: 6px;
+    }
+
+    .progreso--compacta {
+        gap: 12px;
+    }
+
+    .progreso--compacta .progreso_paso:not(:last-child)::after {
+        top: 26px;
+        left: 12px;
+        height: calc(100% - 14px);
+    }
+}
