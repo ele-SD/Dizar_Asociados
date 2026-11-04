@@ -13,7 +13,7 @@ from Vista.reporte import generar_reporte
 from Vista.auth import contexto_sesion, intentar_login, requerir_login, requerir_rol
 from Vista.cuentas import crear_cuenta, solicitar_recuperacion
 from Vista.contacto import AREAS, fecha_minima, procesar_contacto
-from Vista.notificaciones import abrir_notificacion, listar_notificaciones, marcar_todas_leidas
+from Vista.notificaciones import abrir_notificacion, listar_notificaciones, marcar_todas_leidas, notificar_nuevo_caso
 
 app = Flask(
     __name__,
@@ -357,6 +357,91 @@ def abogados():
 
 # ---------- Seguimiento del caso (barra de progreso) ----------
 
+@app.route("/nuevo_caso", methods=["GET", "POST"])
+@requerir_rol("cliente")
+def nuevo_caso():
+    servicios = consultar_todos("SELECT MIN(id) AS id, nombre FROM servicios WHERE activo = 1 GROUP BY nombre ORDER BY nombre")
+    flash = session.pop("flash_nuevo_caso", None)
+    viejos = session.pop("viejos_nuevo_caso", {})
+
+    if request.method == "POST":
+        if not csrf_valido():
+            abort(400, "Solicitud no válida.")
+
+        tipo = request.form.get("tipo", "").strip()
+        titulo = request.form.get("titulo", "").strip()
+        descripcion = request.form.get("descripcion", "").strip()
+        servicio_txt = request.form.get("servicio_id", "").strip()
+        viejos = {"tipo": tipo, "titulo": titulo, "descripcion": descripcion, "servicio_id": servicio_txt}
+        try:
+            servicio_id = int(servicio_txt)
+        except ValueError:
+            servicio_id = 0
+
+        servicio = consultar_uno("SELECT id FROM servicios WHERE id = %s AND activo = 1", (servicio_id,))
+        error = ""
+        if tipo not in casos_datos.CASO_TIPOS:
+            error = "Selecciona un tipo de caso válido."
+        elif not titulo or len(titulo) > 150:
+            error = "Escribe un título de máximo 150 caracteres."
+        elif len(descripcion) < 10:
+            error = "Describe tu situación con al menos 10 caracteres."
+        elif len(descripcion) > 10000:
+            error = "La descripción es demasiado larga (máximo 10.000 caracteres)."
+        elif not servicio:
+            error = "Selecciona un área de servicio válida."
+
+        if error:
+            flash = {"tipo": "error", "mensaje": error}
+        else:
+            try:
+                caso_id = ejecutar(
+                    "INSERT INTO casos (cliente_id, servicio_id, tipo, titulo, descripcion) VALUES (%s, %s, %s, %s, %s)",
+                    (session["usuario_id"], servicio_id, tipo, titulo, descripcion),
+                )
+                ejecutar(
+                    "INSERT INTO caso_seguimiento (caso_id, usuario_id, estado, nota) VALUES (%s, %s, 'recibido', %s)",
+                    (caso_id, session["usuario_id"], "Caso registrado por el cliente."),
+                )
+                notificar_nuevo_caso(caso_id, titulo)
+                session["flash_mis_casos"] = {"tipo": "exito", "mensaje": "Tu caso fue registrado correctamente."}
+                return redirect(url_for("mis_casos"))
+            except Exception:
+                flash = {"tipo": "error", "mensaje": "No se pudo registrar el caso. Intenta de nuevo."}
+
+    return render_template("nuevo_caso.html", servicios=servicios, csrf=asegurar_csrf(), flash=flash, viejos=viejos)
+
+
+@app.route("/consultas", methods=["GET", "POST"])
+@requerir_rol("admin", "abogado")
+def consultas():
+    flash = None
+    if request.method == "POST":
+        if not csrf_valido():
+            abort(400, "Solicitud no válida.")
+        try:
+            consulta_id = int(request.form.get("consulta_id", 0))
+        except ValueError:
+            consulta_id = 0
+        estado = request.form.get("estado", "")
+        estados_validos = ("pendiente", "contactado", "agendada", "cerrada")
+        if estado not in estados_validos or not consultar_uno("SELECT id FROM consultas WHERE id = %s", (consulta_id,)):
+            flash = {"tipo": "error", "mensaje": "No se pudo actualizar la consulta: revisa los datos."}
+        else:
+            ejecutar("UPDATE consultas SET estado = %s WHERE id = %s", (estado, consulta_id))
+            flash = {"tipo": "exito", "mensaje": "Estado de la consulta actualizado."}
+
+    lista = consultar_todos(
+        "SELECT c.id, c.nombre, c.correo, c.telefono, c.mensaje, c.fecha_preferida, c.estado, c.creado_en, "
+        "s.nombre AS servicio FROM consultas c LEFT JOIN servicios s ON s.id = c.servicio_id "
+        "ORDER BY c.creado_en DESC, c.id DESC"
+    )
+    for consulta in lista:
+        consulta["fecha"] = str(consulta["creado_en"])[:16]
+        consulta["fecha_preferida"] = str(consulta["fecha_preferida"])[:16] if consulta["fecha_preferida"] else "No especificada"
+    return render_template("consultas.html", consultas=lista, csrf=asegurar_csrf(), flash=flash)
+
+
 @app.route("/mis_casos")
 @requerir_rol("cliente")
 def mis_casos():
@@ -410,7 +495,7 @@ def caso():
     )
 
 
-# ---------- Documentos del caso: visor con membrete, archivo y descarga ----------
+# ---- Documentos del caso: visor con membrete, archivo y descarga 
 
 def _documento_permitido(doc_id):
     """Devuelve (documento, caso) si la persona puede ver ese caso; si no, 404."""
@@ -458,7 +543,7 @@ def documento_archivo(doc_id):
     return respuesta
 
 
-# ---------- Reporte del caso en Excel ----------
+# -- Reporte del caso en Excel 
 
 @app.route("/caso/<int:caso_id>/reporte.xlsx")
 @requerir_login
@@ -483,13 +568,55 @@ def caso_reporte(caso_id):
     )
 
 
+# ---Gestión de usuarios (solo administrador)
+
+@app.route("/usuarios", methods=["GET", "POST"])
+@requerir_rol("admin")
+def usuarios():
+    flash = None
+
+    if request.method == "POST":
+        if not csrf_valido():
+            abort(400, "Solicitud no válida.")
+
+        try:
+            usuario_id = int(request.form.get("usuario_id", 0))
+        except ValueError:
+            usuario_id = 0
+
+        accion = request.form.get("accion", "")
+        usuario_objetivo = consultar_uno(
+            "SELECT id, rol, activo FROM usuarios WHERE id = %s", (usuario_id,)
+        )
+
+        if not usuario_objetivo:
+            flash = {"tipo": "error", "mensaje": "El usuario seleccionado no existe."}
+        elif usuario_id == session["usuario_id"]:
+            flash = {"tipo": "error", "mensaje": "No puedes modificar tu propia cuenta desde esta sección."}
+        elif accion == "rol":
+            rol = request.form.get("rol", "")
+            if rol not in ("admin", "abogado", "cliente"):
+                flash = {"tipo": "error", "mensaje": "Selecciona un rol válido."}
+            else:
+                ejecutar("UPDATE usuarios SET rol = %s WHERE id = %s", (rol, usuario_id))
+                flash = {"tipo": "exito", "mensaje": "Rol del usuario actualizado."}
+        elif accion == "estado":
+            nuevo_estado = 0 if usuario_objetivo["activo"] else 1
+            ejecutar("UPDATE usuarios SET activo = %s WHERE id = %s", (nuevo_estado, usuario_id))
+            flash = {"tipo": "exito", "mensaje": "Estado del usuario actualizado."}
+        else:
+            flash = {"tipo": "error", "mensaje": "La acción solicitada no es válida."}
+
+    lista = consultar_todos(
+        "SELECT id, usuario, correo, tipo_documento, numero_documento, rol, activo, creado_en "
+        "FROM usuarios ORDER BY creado_en DESC, id DESC"
+    )
+    return render_template("usuarios.html", usuarios=lista, csrf=asegurar_csrf(), flash=flash)
+
+
 # ---------- Páginas pendientes de migrar (muestran "Próximamente") ----------
 # Cuando una página esté lista, se borra de esta lista y se crea su ruta real.
-PAGINAS_PENDIENTES = {
-    "nuevo_caso": ("Registrar caso", True),
-    "consultas": ("Consultas", True),
-    "usuarios": ("Usuarios", True),
-}
+PAGINAS_PENDIENTES = {}
 
 
 def _crear_pagina_pendiente(nombre, titulo, privada):

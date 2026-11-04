@@ -2952,3 +2952,20 @@ body:has(.visor_hoja) {
         height: 65vh;
     }
 }
+
+/* Formulario de contacto: campos con fondo opaco y legible */
+.contacto_form input,
+.contacto_form select,
+.contacto_form textarea {
+    background-color: #160d35;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.contacto_form input:focus,
+.contacto_form select:focus,
+.contacto_form textarea:focus {
+    background-color: #1d1244;
+    border-color: var(--color-dorado);
+    outline: 2px solid rgba(212, 175, 55, 0.2);
+}

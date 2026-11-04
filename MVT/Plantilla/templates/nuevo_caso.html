@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titulo %}Registrar caso | Dizar Asociados{% endblock %}
+{% block clase_main %}usuarios{% endblock %}
+
+{% block contenido %}
+    <a href="{{ url_for('mis_casos') }}" class="btn-volver">Volver a mis casos</a>
+    <h1>Registrar un nuevo caso</h1>
+    <p>Cuéntanos tu situación para que nuestro equipo pueda revisarla y asignarte un abogado.</p>
+
+    {% if flash %}<div class="{{ 'exito' if flash.tipo == 'exito' else 'error' }}" role="alert">{{ flash.mensaje }}</div>{% endif %}
+
+    <form method="POST" action="{{ url_for('nuevo_caso') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="tipo">Tipo de caso</label>
+        <select id="tipo" name="tipo" required>
+            <option value="">-- Selecciona --</option>
+            <option value="asesoria" {{ 'selected' if viejos.get('tipo') == 'asesoria' else '' }}>Asesoría</option>
+            <option value="demanda" {{ 'selected' if viejos.get('tipo') == 'demanda' else '' }}>Demanda</option>
+        </select>
+        <label for="servicio_id">Área de servicio</label>
+        <select id="servicio_id" name="servicio_id" required>
+            <option value="">-- Selecciona un área --</option>
+            {% for servicio in servicios %}<option value="{{ servicio.id }}" {{ 'selected' if viejos.get('servicio_id') == servicio.id|string else '' }}>{{ servicio.nombre }}</option>{% endfor %}
+        </select>
+        <label for="titulo">Título del caso</label>
+        <input type="text" id="titulo" name="titulo" maxlength="150" required value="{{ viejos.get('titulo', '') }}" placeholder="Ej. Problema con contrato laboral">
+        <label for="descripcion">Descripción de tu situación</label>
+        <textarea id="descripcion" name="descripcion" rows="7" maxlength="10000" required placeholder="Explica qué ocurrió y qué ayuda necesitas...">{{ viejos.get('descripcion', '') }}</textarea>
+        <button type="submit" class="btn btn--dorado">Registrar caso</button>
+    </form>
+{% endblock %}

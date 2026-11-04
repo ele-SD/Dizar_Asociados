@@ -29,7 +29,7 @@ ETIQUETAS_ROL = {"admin": "Administrador", "abogado": "Abogado", "cliente": "Cli
 
 
 def origen_de(nota):
-    """Clasifica cada línea del historial: (origen, acción)."""
+    """Clasifica cada línea del historial."""
     nota = (nota or "").strip()
     if nota.startswith("Caso registrado"):
         return "Automático", "Registro del caso"
@@ -43,7 +43,7 @@ def origen_de(nota):
 
 
 def dias_por_etapa(seguimiento, estado_actual, ahora=None):
-    """Días que el caso pasó en cada estado (se cuenta hasta la siguiente línea del historial)."""
+    """Días que el caso pasó en cada estado."""
     ahora = ahora or datetime.now()
     dias = {}
     for i, h in enumerate(seguimiento):
@@ -165,7 +165,7 @@ def generar_reporte(caso, seguimiento, documentos, estados, generado_por):
     r.row_dimensions[7].height = 52
     _pie(r, 9, total, generado_por)
 
-    # ---------- Hoja 2: Cronología ----------
+    # Hoja 2: Cronología
     c = libro.create_sheet("Cronología")
     c.sheet_view.showGridLines = False
     _titulo(c, "Cronología del procedimiento", 7)
@@ -183,7 +183,7 @@ def generar_reporte(caso, seguimiento, documentos, estados, generado_por):
         c.auto_filter.ref = f"{get_column_letter(COL0)}3:{get_column_letter(COL0 + 6)}{3 + len(seguimiento)}"
     _pie(c, len(seguimiento) + 5, 7, generado_por)
 
-    # ---------- Hoja 3: Documentos ----------
+    # Hoja 3: Documentos
     d = libro.create_sheet("Documentos")
     d.sheet_view.showGridLines = False
     _titulo(d, "Documentos del caso", 6)
@@ -199,7 +199,7 @@ def generar_reporte(caso, seguimiento, documentos, estados, generado_por):
     d.freeze_panes = "A4"
     _pie(d, max(len(documentos), 1) + 5, 6, generado_por)
 
-    # ---------- Hoja 4: Tiempos por etapa (con gráfica) ----------
+    # Hoja 4: Tiempos por etapa
     t = libro.create_sheet("Tiempos por etapa")
     t.sheet_view.showGridLines = False
     _titulo(t, "Tiempo del caso en cada etapa", 2)
@@ -221,7 +221,7 @@ def generar_reporte(caso, seguimiento, documentos, estados, generado_por):
     t.add_chart(grafica, f"{get_column_letter(COL0 + 3)}3")
     _pie(t, len(estados) + 5, 2, generado_por)
 
-    # Todas las hojas: horizontal y ajustadas al ancho de la página (se imprimen completas)
+    # Todas las hojas en horizontal
     for hoja in libro.worksheets:
         hoja.page_setup.orientation = "landscape"
         hoja.page_setup.fitToWidth = 1
