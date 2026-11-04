@@ -262,6 +262,7 @@ CREATE TABLE `opiniones` (
   `id` int(10) UNSIGNED NOT NULL,
   `usuario_id` int(10) UNSIGNED NOT NULL,
   `abogado_id` int(10) UNSIGNED DEFAULT NULL,
+  `area` varchar(50) DEFAULT NULL,
   `calificacion` tinyint(3) UNSIGNED NOT NULL,
   `comentario` text NOT NULL,
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp()
@@ -271,9 +272,9 @@ CREATE TABLE `opiniones` (
 -- Volcado de datos para la tabla `opiniones`
 --
 
-INSERT INTO `opiniones` (`id`, `usuario_id`, `abogado_id`, `calificacion`, `comentario`, `creado_en`) VALUES
-(1, 1, NULL, 5, 'asdasdasdasdasdasdasdasd', '2026-10-23 19:23:56'),
-(2, 1, 1, 1, 'no me gusto como habla.', '2026-10-23 19:24:15');
+INSERT INTO `opiniones` (`id`, `usuario_id`, `abogado_id`, `area`, `calificacion`, `comentario`, `creado_en`) VALUES
+(1, 1, NULL, NULL, 5, 'asdasdasdasdasdasdasdasd', '2026-10-23 19:23:56'),
+(2, 1, 1, NULL, 1, 'no me gusto como habla.', '2026-10-23 19:24:15');
 
 -- --------------------------------------------------------
 
