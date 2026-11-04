@@ -28,13 +28,11 @@
                         <input type="text" id="sitio_web" name="sitio_web" tabindex="-1" autocomplete="off">
                     </div>
 
-                    <label for="abogado_id">Abogado</label>
-                    <select id="abogado_id" name="abogado_id">
-                        <option value="0">-- Opinión general del despacho --</option>
-                        {% for a in abogados %}
-                            <option value="{{ a.id }}" {{ 'selected' if viejos.get('abogado_id', 0)|int == a.id else '' }}>
-                                {{ a.nombre }} ({{ a.especialidad }})
-                            </option>
+                    <label for="area">Área</label>
+                    <select id="area" name="area" required>
+                        <option value="">-- Selecciona un área --</option>
+                        {% for a in areas %}
+                            <option value="{{ a }}" {{ 'selected' if viejos.get('area') == a else '' }}>{{ a }}</option>
                         {% endfor %}
                     </select>
 
@@ -76,7 +74,7 @@
                         <p class="opinion_comentario">{{ o.comentario|e|replace('\n', '<br>'|safe) }}</p>
                         <p class="opinion_autor">
                             {{ o.usuario }}
-                            · {{ 'Sobre ' ~ o.abogado if o.abogado else 'Opinión general del despacho' }}
+                            · {{ 'Sobre ' ~ (o.area or o.abogado) if (o.area or o.abogado) else 'Opinión general del despacho' }}
                             · {{ o.creado_en.strftime('%d/%m/%Y') }}
                         </p>
                     </article>
