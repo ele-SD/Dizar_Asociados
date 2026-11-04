@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ doc.nombre_original }} | Dizar Asociados{% endblock %}
+{% block clase_main %}usuarios{% endblock %}
+
+{% block contenido %}
+    <div class="visor_barra">
+        <a href="{{ url_for('caso', id=caso.id) }}" class="btn-volver" aria-label="Volver al caso" title="Volver al caso">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5M11 6l-6 6 6 6"/>
+            </svg>
+        </a>
+        <div class="visor_acciones">
+            {% if doc.modo in ('pdf', 'imagen') %}
+                <a class="btn btn--mini" href="{{ url_for('documento_archivo', doc_id=doc.id) }}" target="_blank" rel="noopener">Abrir en otra pestaña</a>
+            {% endif %}
+            <a class="btn btn--mini" href="{{ url_for('documento_archivo', doc_id=doc.id, descargar=1) }}">Descargar</a>
+        </div>
+    </div>
+
+    <article class="visor_hoja">
+        <header class="visor_cab">
+            <img src="{{ url_for('static', filename='imagenes/logo-completo-dorado.png') }}" alt="Dizar Asociados" class="visor_logo">
+            <p class="visor_lema">Firma de abogados</p>
+        </header>
+
+        <div class="visor_info">
+            <h1>{{ doc.nombre_original }}</h1>
+            <p>Caso: {{ caso.titulo }} · Subido por {{ doc.usuario }}, {{ doc.fecha }} · {{ doc.tamano_texto }}</p>
+            {% if doc.descripcion %}<p class="visor_descripcion">{{ doc.descripcion }}</p>{% endif %}
+        </div>
+
+        <div class="visor_cuerpo">
+            {% if error %}
+                <p class="visor_aviso">{{ error }}</p>
+            {% elif doc.modo == 'pdf' %}
+                <iframe class="visor_marco" src="{{ url_for('documento_archivo', doc_id=doc.id) }}" title="{{ doc.nombre_original }}"></iframe>
+            {% elif doc.modo == 'imagen' %}
+                <img class="visor_imagen" src="{{ url_for('documento_archivo', doc_id=doc.id) }}" alt="{{ doc.nombre_original }}">
+            {% elif doc.modo in ('docx', 'xlsx') %}
+                <div class="visor_texto">{{ html_convertido|safe }}</div>
+            {% elif doc.modo == 'texto' %}
+                <pre class="visor_pre">{{ texto }}</pre>
+            {% else %}
+                <p class="visor_aviso">Este formato no se puede mostrar aquí. Usa el botón Descargar para abrirlo.</p>
+            {% endif %}
+        </div>
+
+        <footer class="visor_pie">
+            <ul class="visor_contacto">
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>
+                    contacto@dizarasociados.com
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    Montelíbano, Córdoba, Colombia
+                </li>
+            </ul>
+            <img src="{{ url_for('static', filename='imagenes/isotipo-dorado1.png') }}" alt="" class="visor_marca" aria-hidden="true">
+        </footer>
+    </article>
+{% endblock %}

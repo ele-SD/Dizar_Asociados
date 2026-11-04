@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_progreso.html" import barra %}
+
+{% block titulo %}Mis casos | Dizar Asociados{% endblock %}
+{% block clase_main %}usuarios mis-casos{% endblock %}
+
+{% block contenido %}
+    <div class="caso_cabecera">
+        <h1>Mis casos</h1>
+        <a href="{{ url_for('nuevo_caso') }}" class="btn btn--dorado">Registrar caso</a>
+    </div>
+
+    {% if flash %}
+        <div class="{{ 'exito' if flash.tipo == 'exito' else 'error' }}" role="alert">{{ flash.mensaje }}</div>
+    {% endif %}
+
+    {% if not casos %}
+        <p class="consultas_vacio">Todavía no has registrado ningún caso. Usa el botón «Registrar caso» para empezar.</p>
+    {% else %}
+    <div class="mis_casos_lista">
+        {% for c in casos %}
+        <article class="mi_caso">
+            <div class="mi_caso_cabecera">
+                <h2 class="mi_caso_titulo"><a href="{{ url_for('caso', id=c.id) }}">{{ c.titulo }}</a></h2>
+                <span class="caso_estado caso_estado--{{ c.estado }}">{{ estados[c.estado] }}</span>
+            </div>
+            <p class="mi_caso_datos">
+                {{ c.tipo_texto }} · {{ c.servicio or "Sin área" }} · Abogado: {{ c.abogado or "por asignar" }}
+                · Última novedad: {{ c.actualizado }}
+            </p>
+            {{ barra(c.pasos, compacta=True) }}
+        </article>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% endblock %}
