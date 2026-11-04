@@ -445,11 +445,17 @@ ul {
     margin-top: 0.8rem;
 }
 
+/* El cuadro de información queda a la altura del primer campo del formulario */
+.contacto_form > label:first-of-type {
+    margin-top: 0;
+    line-height: 1.2;
+}
+
 .contacto_form input,
 .contacto_form select,
 .contacto_form textarea {
     font-family: var(--fuente-texto);
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: #1a1740;
     border: 1px solid rgba(255, 255, 255, 0.15);
     color: var(--color-blanco);
     padding: 0.7rem;
@@ -472,6 +478,8 @@ ul {
     border: 1px solid rgba(255, 255, 255, 0.1);
     padding: 2rem;
     height: fit-content;
+    /* alto de la etiqueta (0.85rem x 1.2) + separación del formulario (0.4rem) */
+    margin-top: calc(0.85rem * 1.2 + 0.4rem);
 }
 
 .contacto_info_titulo {
@@ -496,6 +504,10 @@ ul {
 
     .contacto_grid {
         grid-template-columns: 1fr;
+    }
+
+    .contacto_info {
+        margin-top: 0;
     }
 }
 
