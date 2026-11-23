@@ -48,6 +48,8 @@ def crear_cuenta(form):
         )
         if existente:
             return False, "Ya existe una cuenta con ese correo, usuario o número de documento."
+        
+        
 
         ejecutar(
             "INSERT INTO usuarios (usuario, correo, contrasena_hash, tipo_documento, numero_documento) "
