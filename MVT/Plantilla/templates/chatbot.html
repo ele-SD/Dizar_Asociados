@@ -1,0 +1,38 @@
+{# Asistente virtual. Se carga desde base.html solo en las páginas que se indican allá. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='chatbot.css') }}">
+
+<button type="button" class="chatbot_boton" id="chatbotBoton"
+        aria-label="Abrir el asistente virtual" aria-expanded="false" aria-controls="chatbotPanel"
+        data-url="{{ url_for('chatbot.responder') }}">
+    <svg class="chatbot_boton_icono chatbot_boton_icono--chat" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"></path>
+        <circle cx="9" cy="12" r="0.9"></circle>
+        <circle cx="12.5" cy="12" r="0.9"></circle>
+        <circle cx="16" cy="12" r="0.9"></circle>
+    </svg>
+    <svg class="chatbot_boton_icono chatbot_boton_icono--cerrar" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+    </svg>
+</button>
+
+<section class="chatbot_panel" id="chatbotPanel" role="dialog" aria-label="Asistente virtual de Dizar Asociados" hidden>
+    <header class="chatbot_cabecera">
+        <img class="chatbot_logo" src="{{ url_for('static', filename='imagenes/isotipo-dorado1.png') }}" alt="">
+        <div class="chatbot_titulo">
+            <strong>Asistente Dizar</strong>
+            <span>Asistente virtual</span>
+        </div>
+        <button type="button" class="chatbot_accion" id="chatbotReiniciar" aria-label="Reiniciar la conversación" title="Reiniciar la conversación">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"></path></svg>
+        </button>
+        <button type="button" class="chatbot_accion" id="chatbotCerrar" aria-label="Cerrar el asistente" title="Cerrar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+    </header>
+
+    <div class="chatbot_mensajes" id="chatbotMensajes" role="log" aria-live="polite"></div>
+
+    <p class="chatbot_aviso">Orienta sobre el despacho, pero no reemplaza la asesoría de un abogado.</p>
+</section>
+
+<script src="{{ url_for('static', filename='chatbot.js') }}" defer></script>
