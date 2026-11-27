@@ -11,18 +11,15 @@ from Vista import casos as casos_datos
 from Vista import documentos as documentos_datos
 from Vista.reporte import generar_reporte
 from Vista.auth import contexto_sesion, intentar_login, requerir_login, requerir_rol
-from Vista.chatbot import chatbot_bp
 from Vista.cuentas import crear_cuenta, solicitar_recuperacion
 from Vista.contacto import AREAS, fecha_minima, procesar_contacto
 from Vista.notificaciones import abrir_notificacion, listar_notificaciones, marcar_todas_leidas, notificar_nuevo_caso
 
-
 app = Flask(
     __name__,
-    template_folder="Plantilla/templates",
-    static_folder="Plantilla/static",
+    template_folder="Plantilla/templates",  
+    static_folder="Plantilla/static",       
 )
-app.register_blueprint(chatbot_bp)
 
 app.secret_key = "dizar-asociados-cambiar-esta-clave-en-produccion"
 
