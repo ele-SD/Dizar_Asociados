@@ -8,6 +8,7 @@ CONFIG = {
     "database": "despacho_abogados",
     "charset": "utf8mb4",
     "cursorclass": pymysql.cursors.DictCursor,  # las filas llegan como diccionarios: fila["nombre"]
+    "port": 3307
 }
 
 
