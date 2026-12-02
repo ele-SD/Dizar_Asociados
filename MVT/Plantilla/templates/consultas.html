@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block titulo %}Consultas recibidas | Dizar Asociados{% endblock %}
+{% block clase_main %}usuarios{% endblock %}
+
+{% block contenido %}
+    <h1>Consultas recibidas</h1>
+    <p>Solicitudes enviadas desde el formulario de contacto.</p>
+    {% if flash %}<div class="{{ 'exito' if flash.tipo == 'exito' else 'error' }}" role="alert">{{ flash.mensaje }}</div>{% endif %}
+
+    {% if consultas %}
+    <div class="tabla-scroll">
+        <table class="tabla-usuarios">
+            <thead><tr><th>Fecha</th><th>Contacto</th><th>Área</th><th>Mensaje</th><th>Fecha solicitada</th><th>Estado</th></tr></thead>
+            <tbody>
+            {% for c in consultas %}
+                <tr>
+                    <td data-label="Fecha">{{ c.fecha }}</td>
+                    <td data-label="Contacto"><strong>{{ c.nombre }}</strong><br><a href="mailto:{{ c.correo }}">{{ c.correo }}</a><br>{{ c.telefono or 'Sin teléfono' }}</td>
+                    <td data-label="Área">{{ c.servicio or 'Sin área' }}</td>
+                    <td data-label="Mensaje">{{ c.mensaje }}</td>
+                    <td data-label="Fecha solicitada">{{ c.fecha_preferida }}</td>
+                    <td data-label="Estado">
+                        <form method="POST" action="{{ url_for('consultas') }}">
+                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                            <input type="hidden" name="consulta_id" value="{{ c.id }}">
+                            <select name="estado" aria-label="Estado de la consulta {{ c.id }}">
+                                {% for clave, texto in [('pendiente','Pendiente'),('contactado','Contactado'),('agendada','Agendada'),('cerrada','Cerrada')] %}
+                                    <option value="{{ clave }}" {{ 'selected' if c.estado == clave else '' }}>{{ texto }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn">Guardar</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="consultas_vacio">Todavía no se han recibido consultas.</p>
+    {% endif %}
+{% endblock %}

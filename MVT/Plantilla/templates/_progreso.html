@@ -1,0 +1,24 @@
+{# Barra de progreso del caso (como el seguimiento de un pedido).
+   Uso: {{ barra(pasos) }}  o  {{ barra(pasos, compacta=True) }} #}
+{% macro barra(pasos, compacta=False) %}
+<ol class="progreso{{ ' progreso--compacta' if compacta else '' }}" aria-label="Avance del caso">
+    {% for p in pasos %}
+    <li class="progreso_paso progreso_paso--{{ p.situacion }}"{% if p.situacion == 'actual' %} aria-current="step"{% endif %}>
+        <span class="progreso_punto" aria-hidden="true">
+            {% if p.situacion == 'hecho' %}
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+            {% else %}
+                {{ loop.index }}
+            {% endif %}
+        </span>
+        <span class="progreso_texto">
+            <span class="progreso_nombre">{{ p.texto }}</span>
+            {% if not compacta %}
+                <span class="progreso_detalle">{{ p.descripcion }}</span>
+                {% if p.fecha %}<span class="progreso_fecha">{{ p.fecha }}</span>{% endif %}
+            {% endif %}
+        </span>
+    </li>
+    {% endfor %}
+</ol>
+{% endmacro %}
