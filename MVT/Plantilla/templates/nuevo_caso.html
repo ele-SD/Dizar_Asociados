@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block titulo %}Registrar caso | Dizar Asociados{% endblock %}
+{% block clase_main %}usuarios{% endblock %}
+
+{% block contenido %}
+    <a href="{{ url_for('mis_casos') }}" class="btn-volver" aria-label="Volver a mis casos" title="Volver a mis casos">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5"></path>
+        <path d="M12 19l-7-7 7-7"></path>
+    </svg>
+</a>
+
+    <form method="POST" action="{{ url_for('nuevo_caso') }}" class="form-caso">
+        <h1>Registrar un nuevo caso</h1>
+        <p class="form-caso__intro">Cuéntanos tu situación para que nuestro equipo pueda revisarla y asignarte un abogado.</p>
+
+        {% if flash %}<div class="{{ 'exito' if flash.tipo == 'exito' else 'error' }}" role="alert">{{ flash.mensaje }}</div>{% endif %}
+
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+
+        <div class="form-caso__fila">
+            <div class="campo">
+                <label for="tipo">Tipo de caso</label>
+                <select id="tipo" name="tipo" required>
+                    <option value="">-- Selecciona --</option>
+                    <option value="asesoria" {{ 'selected' if viejos.get('tipo') == 'asesoria' else '' }}>Asesoría</option>
+                    <option value="demanda" {{ 'selected' if viejos.get('tipo') == 'demanda' else '' }}>Demanda</option>
+                </select>
+            </div>
+
+            <div class="campo">
+                <label for="servicio_id">Área de servicio</label>
+                <select id="servicio_id" name="servicio_id" required>
+                    <option value="">-- Selecciona un área --</option>
+                    {% for servicio in servicios %}<option value="{{ servicio.id }}" {{ 'selected' if viejos.get('servicio_id') == servicio.id|string else '' }}>{{ servicio.nombre }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="campo">
+            <label for="titulo">Título del caso</label>
+            <input type="text" id="titulo" name="titulo" maxlength="150" required value="{{ viejos.get('titulo', '') }}" placeholder="Ej. Problema con contrato laboral">
+        </div>
+
+        <div class="campo">
+            <label for="descripcion">Descripción de tu situación</label>
+            <textarea id="descripcion" name="descripcion" rows="7" maxlength="10000" required placeholder="Explica qué ocurrió y qué ayuda necesitas...">{{ viejos.get('descripcion', '') }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn--dorado">Registrar caso</button>
+    </form>
+{% endblock %}
