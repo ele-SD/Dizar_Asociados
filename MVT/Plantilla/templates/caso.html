@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_progreso.html" import barra %}
+
+{% block titulo %}{{ caso.titulo }} | Dizar Asociados{% endblock %}
+{% block clase_main %}usuarios{% endblock %}
+
+{% block contenido %}
+    <a href="{{ url_for('mis_casos') if rol == 'cliente' else url_for('casos') }}" class="btn-volver" aria-label="Volver a los casos" title="Volver a los casos">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M11 6l-6 6 6 6"/>
+        </svg>
+    </a>
+
+    <div class="caso_cabecera">
+        <h1>{{ caso.titulo }}</h1>
+        <span class="caso_estado caso_estado--{{ caso.estado }}">{{ caso.estado_texto }}</span>
+    </div>
+
+    <div class="caso_acciones">
+        <a href="{{ url_for('caso_reporte', caso_id=caso.id) }}" class="btn btn--mini" title="Descargar el detalle completo del procedimiento en Excel">
+            Descargar reporte (Excel)
+        </a>
+    </div>
+
+    {% if flash %}
+        <div class="{{ 'exito' if flash.tipo == 'exito' else 'error' }}" role="alert">{{ flash.mensaje }}</div>
+    {% endif %}
+
+    <h2 class="caso_subtitulo">Avance del caso</h2>
+    {{ barra(pasos) }}
+
+    {% if puede_cambiar %}
+    <form method="POST" action="{{ url_for('caso', id=caso.id) }}" class="caso_avance">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="accion" value="estado">
+        <input type="hidden" name="caso_id" value="{{ caso.id }}">
+        <label for="estado">Actualizar avance</label>
+        <select name="estado" id="estado">
+            {% for clave, texto in estados.items() %}
+                <option value="{{ clave }}" {{ 'selected' if caso.estado == clave else '' }}>{{ texto }}</option>
+            {% endfor %}
+        </select>
+        <input type="text" name="nota" maxlength="500" placeholder="Nota para el cliente (opcional)" aria-label="Nota para el cliente">
+        <button type="submit" class="btn btn--dorado">Guardar</button>
+        <p class="doc_meta">Al guardar, el cliente recibe una notificación.</p>
+    </form>
+    {% endif %}
+
+    <dl class="caso_datos">
+        <div><dt>Tipo</dt><dd>{{ caso.tipo_texto }}</dd></div>
+        <div><dt>Área</dt><dd>{{ caso.servicio or "Sin área" }}</dd></div>
+        <div><dt>Cliente</dt><dd>{{ caso.cliente }}</dd></div>
+        <div><dt>Abogado</dt><dd>{{ caso.abogado or "Por asignar" }}</dd></div>
+        <div><dt>Registrado</dt><dd>{{ caso.creado_en|string|truncate(16, True, '') }}</dd></div>
+    </dl>
+
+    <h2 class="caso_subtitulo">Descripción</h2>
+    <p class="caso_descripcion">{{ caso.descripcion }}</p>
+
+    <h2 class="caso_subtitulo">Documentos</h2>
+    {% if puede_cambiar %}
+    <form method="POST" action="{{ url_for('caso', id=caso.id) }}" enctype="multipart/form-data" class="doc_form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="accion" value="documento">
+        <label for="archivo">Subir documento de avance</label>
+        <input type="file" name="archivo" id="archivo" required
+               accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.txt">
+        <input type="text" name="descripcion" maxlength="300" placeholder="Descripción para el cliente (opcional)" aria-label="Descripción del documento">
+        <button type="submit" class="btn btn--dorado">Subir</button>
+        <p class="doc_meta">PDF, Word, Excel, imagen o texto. Máximo 10 MB. El cliente recibe una notificación.</p>
+    </form>
+    {% endif %}
+
+    {% if documentos %}
+    <ul class="doc_lista">
+        {% for d in documentos %}
+        <li class="doc_item">
+            <div class="doc_info">
+                {% if d.se_puede_ver %}
+                    <a class="doc_nombre" href="{{ url_for('documento', doc_id=d.id) }}">{{ d.nombre_original }}</a>
+                {% else %}
+                    <span class="doc_nombre">{{ d.nombre_original }}</span>
+                {% endif %}
+                {% if d.descripcion %}<p class="doc_descripcion">{{ d.descripcion }}</p>{% endif %}
+                <p class="doc_meta">{{ d.extension|upper }} · {{ d.tamano_texto }} · {{ d.usuario }}, {{ d.fecha }}</p>
+            </div>
+            <div class="doc_botones">
+                {% if d.se_puede_ver %}
+                    <a class="btn btn--mini" href="{{ url_for('documento', doc_id=d.id) }}">Ver</a>
+                {% endif %}
+                <a class="btn btn--mini" href="{{ url_for('documento_archivo', doc_id=d.id, descargar=1) }}">Descargar</a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+        <p class="caso_descripcion">Este caso todavía no tiene documentos.</p>
+    {% endif %}
+
+    <div class="hist_cab">
+        <h2 class="caso_subtitulo">Historial</h2>
+        <span class="hist_total">{{ seguimiento|length }} movimiento{{ '' if seguimiento|length == 1 else 's' }}</span>
+    </div>
+
+    {% if seguimiento %}
+    <div class="hist_scroll">
+        <table class="hist_tabla">
+            <thead>
+                <tr>
+                    <th class="hist_num">#</th>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Estado</th>
+                    <th>Detalle</th>
+                    <th>Responsable</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in seguimiento %}
+                <tr{% if loop.last %} class="hist_fila--actual"{% endif %}>
+                    <td class="hist_num" data-label="#">{{ loop.index }}</td>
+                    <td class="hist_fecha" data-label="Fecha">{{ h.fecha[:10] }}</td>
+                    <td class="hist_hora" data-label="Hora">{{ h.fecha[11:16] }}</td>
+                    <td data-label="Estado"><span class="caso_estado caso_estado--{{ h.estado }}">{{ h.estado_texto }}</span></td>
+                    <td class="hist_detalle" data-label="Detalle">
+                        {% if h.nota and h.nota.strip() %}{{ h.nota }}{% else %}<span class="hist_vacio">&mdash;</span>{% endif %}
+                    </td>
+                    <td data-label="Responsable">
+                        <span class="hist_quien">{{ h.usuario }}</span>
+                        <span class="hist_rol">{{ etiquetas_rol.get(h.rol, h.rol) }}</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="caso_descripcion">Este caso todavía no tiene movimientos.</p>
+    {% endif %}
+{% endblock %}
