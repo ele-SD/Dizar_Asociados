@@ -5,6 +5,7 @@ import bcrypt
 import pymysql
 
 from Modelo.conexion import consultar_uno, ejecutar
+from Vista.correo import enviar_correo
 
 EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
@@ -69,8 +70,35 @@ def crear_cuenta(form):
 def solicitar_recuperacion(correo):
 
     correo = correo.strip()
+
     if not correo:
         return "", "Por favor ingresa tu correo electrónico."
+
     if not EMAIL_RE.fullmatch(correo):
         return "", "El correo ingresado no es válido."
+
+    try:
+        usuario = consultar_uno(
+            "SELECT id, usuario, correo FROM usuarios WHERE correo = %s",
+            (correo,)
+        )
+
+        if usuario:
+            asunto = "Recuperación de contraseña - Dizar Asociados"
+
+            contenido = (
+                f"Hola {usuario['usuario']},\n\n"
+                "Hemos recibido una solicitud para recuperar "
+                "tu contraseña.\n\n"
+                "Si no realizaste esta solicitud, ignora este mensaje.\n\n"
+                "Atentamente,\n"
+                "Dizar Asociados"
+            )
+
+            enviar_correo(usuario["correo"], asunto, contenido)
+
+    except Exception:
+        logging.exception("Error al enviar correo de recuperación")
+        return "", "No se pudo procesar la solicitud. Intenta nuevamente."
+
     return "Si el correo está registrado, recibirás instrucciones para restablecer tu contraseña.", ""

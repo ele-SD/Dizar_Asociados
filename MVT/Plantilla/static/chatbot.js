@@ -184,6 +184,12 @@
     });
     btnCerrar.addEventListener('click', function () { ocultar(true); });
     btnReiniciar.addEventListener('click', reiniciar);
+    // Clic fuera del chat: se cierra (composedPath sirve aunque el botón pulsado ya se haya quitado)
+    document.addEventListener('click', function (ev) {
+        if (panel.hidden) { return; }
+        var ruta = ev.composedPath ? ev.composedPath() : [];
+        if (ruta.indexOf(panel) === -1 && ruta.indexOf(boton) === -1) { ocultar(false); }
+    });
     document.addEventListener('keydown', function (ev) {
         if (ev.key === 'Escape' && !panel.hidden) { ocultar(true); }
     });
@@ -195,4 +201,12 @@
     var ultimo = estado.mensajes[estado.mensajes.length - 1];
     if (ultimo && ultimo.rol !== 'usuario') { pintarOpciones(ultimo.opciones); }
     if (estado.abierto) { mostrar(false); }
+
+    // Se abre solo la primera vez que se entra (una vez por pestaña)
+    try {
+        if (!sessionStorage.getItem(CLAVE + '_auto')) {
+            sessionStorage.setItem(CLAVE + '_auto', '1');
+            setTimeout(function () { if (panel.hidden) { mostrar(false); } }, 800);
+        }
+    } catch (e) { /* sin almacenamiento: no se abre solo */ }
 })();
