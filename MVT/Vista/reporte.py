@@ -2,7 +2,6 @@ from datetime import datetime
 from io import BytesIO
 
 from openpyxl import Workbook
-from openpyxl.chart import BarChart, Reference
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -40,21 +39,6 @@ def origen_de(nota):
     if not nota:
         return "Automático", "Cambio de estado"
     return "Manual", "Nota del abogado"
-
-
-def dias_por_etapa(seguimiento, estado_actual, ahora=None):
-    """Días que el caso pasó en cada estado."""
-    ahora = ahora or datetime.now()
-    dias = {}
-    for i, h in enumerate(seguimiento):
-        inicio = h["creado_en"]
-        if i + 1 < len(seguimiento):
-            fin = seguimiento[i + 1]["creado_en"]
-        else:
-            fin = inicio if estado_actual == "cerrado" else ahora
-        segundos = max((fin - inicio).total_seconds(), 0)
-        dias[h["estado"]] = dias.get(h["estado"], 0) + segundos / 86400
-    return dias
 
 
 def _margenes(hoja):
@@ -198,28 +182,6 @@ def generar_reporte(caso, seguimiento, documentos, estados, generado_por):
     _anchos(d, [5, 48, 8, 11, 22, 17])
     d.freeze_panes = "A4"
     _pie(d, max(len(documentos), 1) + 5, 6, generado_por)
-
-    # Hoja 4: Tiempos por etapa
-    t = libro.create_sheet("Tiempos por etapa")
-    t.sheet_view.showGridLines = False
-    _titulo(t, "Tiempo del caso en cada etapa", 2)
-    _encabezados(t, 3, ["Etapa", "Días"])
-    dias = dias_por_etapa(seguimiento, caso["estado"])
-    for n, (clave, texto) in enumerate(estados.items(), start=1):
-        _fila(t, 3 + n, [texto, round(dias.get(clave, 0), 1)], par=n % 2 == 0)
-    _anchos(t, [22, 12])
-
-    grafica = BarChart()
-    grafica.type = "col"
-    grafica.title = "Días por etapa"
-    grafica.legend = None
-    grafica.height, grafica.width = 7.5, 14
-    grafica.add_data(Reference(t, min_col=COL0 + 1, min_row=3, max_row=3 + len(estados)), titles_from_data=True)
-    grafica.set_categories(Reference(t, min_col=COL0, min_row=4, max_row=3 + len(estados)))
-    grafica.series[0].graphicalProperties.solidFill = DORADO
-    grafica.series[0].graphicalProperties.line.solidFill = AZUL
-    t.add_chart(grafica, f"{get_column_letter(COL0 + 3)}3")
-    _pie(t, len(estados) + 5, 2, generado_por)
 
     # Todas las hojas en horizontal
     for hoja in libro.worksheets:
